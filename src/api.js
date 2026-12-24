@@ -182,6 +182,19 @@ export const loginCheck = async (username, password) => {
   }
 };
 
+export const loginWithEmail = async (email, password) => {
+  const response = await fetch(`${API_BASE}/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+  });
+  if (!response.ok) {
+    const err = await response.json().catch(() => ({}));
+    throw Object.assign(new Error(err.detail || 'Login failed'), { status: response.status });
+  }
+  return response.json();
+};
+
 export const googleSignInCheck = async (email) => {
   try {
     const data = await api.get(`${API_BASE}/employee/login_check/${email}`);

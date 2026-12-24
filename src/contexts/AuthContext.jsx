@@ -1,7 +1,7 @@
 import React, { createContext, useState, useEffect, useContext, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../config/supabase';
-import { googleSignInCheck, getTimeZone, clearApiCache, fetchMyAccess } from '../api.js';
+import { googleSignInCheck, getTimeZone, clearApiCache, fetchMyAccess, loginWithEmail } from '../api.js';
 import AccountDeletionModal from '../components/ui/AccountDeletionModal';
 import { useAutoLogout } from '../hooks/useAutoLogout';
 import { useCompany } from './CompanyContext';
@@ -179,35 +179,35 @@ export const AuthProvider = ({ children }) => {
     };
   }, [user, checkAccountDeletion, accountDeleted, loading, isLoginInProgress]);
 
-  // Sign in with email and password
+  // Sign in with email and password via backend (avoids cross-region Supabase 500s)
   const signInWithEmail = async (email, password, rememberMe = false) => {
     try {
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
+      // Call backend POST /auth/login — Lambda (ap-south-1) calls Supabase (ap-southeast-1)
+      // at ~20ms latency instead of browser (US) → Supabase at ~200ms+
+      const tokens = await loginWithEmail(email, password);
+
+      // Restore the Supabase browser session from the tokens returned by the backend
+      const { data, error } = await supabase.auth.setSession({
+        access_token: tokens.access_token,
+        refresh_token: tokens.refresh_token,
       });
 
       if (error) throw error;
-      
+
       // Handle session persistence based on rememberMe preference
       if (data.session) {
         localStorage.setItem("access_token", data.session.access_token);
 
         if (rememberMe) {
-          // Store session info in localStorage for persistence
           localStorage.setItem('supabase.auth.token', JSON.stringify(data.session));
-          
-          
-          console.log('Access token stored:', data.session.access_token);
           localStorage.setItem('rememberMe', 'true');
         } else {
-          // Ensure localStorage is cleared for session-only login
           localStorage.removeItem('supabase.auth.token');
           localStorage.removeItem(STORAGE_KEYS.AUTH_TOKEN);
           localStorage.removeItem('rememberMe');
         }
       }
-      
+
       return { data, error: null };
     } catch (error) {
       return { data: null, error };
