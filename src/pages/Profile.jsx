@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
+import { useCompany } from "../contexts/CompanyContext";
+import { SkeletonFormSection, SkeletonGridCards } from "../components/ui/PageSkeleton";
 import { Button } from "../components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card";
 import { Input } from "../components/ui/input";
@@ -28,6 +30,8 @@ import { PhoneInput } from 'react-international-phone';
 import 'react-international-phone/style.css';
 
 const Profile = () => {
+  const { currentCompany } = useCompany();
+
   // Utility function to capitalize first letter of each word
   const capitalizeFirst = (str) => {
     if (!str) return str;
@@ -103,8 +107,8 @@ const Profile = () => {
   });
 
   const [companyId, setCompanyId] = useState("");
-  const [deviceCount, setDeviceCount] = useState(localStorage.getItem("NoOfDevices") || "0");
-  const [employeeCount, setEmployeeCount] = useState(localStorage.getItem("NoOfEmployees") || "0");
+  const deviceCount = currentCompany?.device_count ?? 0;
+  const employeeCount = currentCompany?.employee_count ?? 0;
 
   // Check if user can edit company details - only Owner is allowed
   const canEditCompany = userType === "Owner";
@@ -355,9 +359,7 @@ const Profile = () => {
       
       setEmploymentTypes(storedEmploymentType.split(',').filter(t => t.trim()));
       
-      // Update device and employee counts
-      setDeviceCount(localStorage.getItem("NoOfDevices") || "0");
-      setEmployeeCount(localStorage.getItem("NoOfEmployees") || "0");
+      // device/employee counts come from CompanyContext.currentCompany
     };
 
     window.addEventListener('companyChanged', handleCompanyChange);
@@ -523,7 +525,7 @@ const Profile = () => {
     try {
       const companyDataPayload = {
         company_name: companyData.name || "",
-        report_type: localStorage.getItem("reportType"),
+        report_type: currentCompany?.report_type || currentCompany?.ReportType || null,
         company_address_line1: companyData.address || "",
         company_address_line2: companyData.street2 || "",
         company_city: companyData.city || "",
@@ -539,8 +541,8 @@ const Profile = () => {
         customer_state: personalData.customerState || "",
         customer_zip_code: personalData.zipCode || "",
         is_verified: localStorage.getItem("isVerified") === "true",
-        device_count: parseInt(localStorage.getItem("NoOfDevices")),
-        employee_count: parseInt(localStorage.getItem("NoOfEmployees")),
+        device_count: currentCompany?.device_count ?? 0,
+        employee_count: currentCompany?.employee_count ?? 0,
         last_modified_by: localStorage.getItem("adminMail") || localStorage.getItem("userName") || "system",
         employment_type: employmentTypes.join(',')
       };
@@ -561,30 +563,9 @@ const Profile = () => {
       // Reset logoFile after successful save
       // setLogoFile(null);
 
-      // Update localStorage after successful API call
-      if (userType === "Owner") {
-        localStorage.setItem("companyName", companyData.name);
-        localStorage.setItem("companyStreet", companyData.address);
-        localStorage.setItem("companyStreet2", companyData.street2 || "");
-        localStorage.setItem("companyCity", companyData.city);
-        localStorage.setItem("companyState", companyData.state);
-        localStorage.setItem("companyZip", companyData.companyZip);
-        if (companyData.logo) {
-          localStorage.setItem("companyLogo", companyData.logo);
-        }
-      }
-
-      localStorage.setItem("firstName", personalData.firstName);
-      localStorage.setItem("lastName", personalData.lastName);
+      // Keep userName and adminMail in sync for sidebar display and auth checks
       localStorage.setItem("userName", `${personalData.firstName} ${personalData.lastName}`.trim());
       localStorage.setItem("adminMail", personalData.email);
-      localStorage.setItem("phone", personalData.phone);
-      localStorage.setItem("phone_number", personalData.phone);
-      localStorage.setItem("customerStreet", personalData.address);
-      localStorage.setItem("customerStreet2", personalData.street2 || "");
-      localStorage.setItem("customerCity", personalData.customerCity);
-      localStorage.setItem("customerState", personalData.customerState);
-      localStorage.setItem("customerZip", personalData.zipCode);
 
       setSaveSuccess("Personal information updated successfully!");
       setTimeout(() => {
@@ -639,12 +620,8 @@ const Profile = () => {
 
       const result = await updateEmployeeWithData(empId, employeeUpdateData);
 
-      localStorage.setItem("firstName", adminData.firstName);
-      localStorage.setItem("lastName", adminData.lastName);
       localStorage.setItem("userName", `${adminData.firstName} ${adminData.lastName}`.trim());
       localStorage.setItem("adminMail", adminData.email);
-      localStorage.setItem("phone", adminData.phone);
-      localStorage.setItem("phone_number", adminData.phone);
 
       setSaveSuccess("Admin information updated successfully!");
       setTimeout(() => {
@@ -701,8 +678,8 @@ const Profile = () => {
         customer_state: personalData.customerState || "",
         customer_zip_code: personalData.zipCode || "",
         is_verified: true,
-        device_count: parseInt(localStorage.getItem("NoOfDevices")),
-        employee_count: parseInt(localStorage.getItem("NoOfEmployees")),
+        device_count: currentCompany?.device_count ?? 0,
+        employee_count: currentCompany?.employee_count ?? 0,
         last_modified_by: localStorage.getItem("userName") || "Admin",
         employment_type: employmentTypes.join(','),
         primary_color: companyData.primaryColor || null,
@@ -729,20 +706,6 @@ const Profile = () => {
       // Reset logoFile after successful save
       // setLogoFile(null);
 
-      // Update localStorage after successful API call
-      localStorage.setItem("companyName", companyData.name);
-      localStorage.setItem("companyStreet", companyData.address);
-      localStorage.setItem("companyStreet2", companyData.street2 || "");
-      localStorage.setItem("companyCity", companyData.city);
-      localStorage.setItem("companyState", companyData.state);
-      localStorage.setItem("companyZip", companyData.companyZip);
-      localStorage.setItem("employmentType", companyData.employmentType);
-      localStorage.setItem("primaryColor", companyData.primaryColor || "");
-      localStorage.setItem("secondaryColor", companyData.secondaryColor || "");
-      localStorage.setItem("isEmployeeTypeSelectionEnabled", String(companyData.isEmployeeTypeSelectionEnabled ?? false));
-      if (companyData.logo) {
-        localStorage.setItem("companyLogo", companyData.logo);
-      }
 
       setSaveSuccess("Company information updated successfully!");
       setTimeout(() => {
@@ -835,17 +798,6 @@ const Profile = () => {
   return (
     <div className="min-h-screen bg-background">
 
-      {/* Loading Overlay */}
-      {isLoading && (
-        <div className="fixed inset-0 flex items-center justify-center z-50 bg-black/50 backdrop-blur-sm modal-backdrop">
-          <div id="profile-loading-modal" className="bg-white rounded-lg p-6 shadow-xl">
-            <div className="flex items-center space-x-3">
-              <Loader2 className="w-6 h-6 animate-spin text-primary" />
-            </div>
-          </div>
-        </div>
-      )}
-
       <div className="pb-8 bg-gradient-to-br from-slate-50 to-blue-50 flex-1">
         {/* Page Header */}
         <div className="border-b">
@@ -922,6 +874,7 @@ const Profile = () => {
 
               <CardContent className="space-y-6">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
+                  {isLoading ? <SkeletonFormSection fields={8} /> : (<>
                   <div className="space-y-2">
                     <Label htmlFor="firstName">First Name</Label>
                     <div className="relative">
@@ -1047,6 +1000,7 @@ const Profile = () => {
                     </div>
                     {errors.customerZip && <p className="text-sm text-red-600">{errors.customerZip}</p>}
                   </div>
+                  </>)}
                 </div>
 
                 {isEditing.personal && (
@@ -1141,9 +1095,6 @@ const Profile = () => {
                             console.log('Logo failed to load:', companyData.logo);
                             e.target.parentElement.innerHTML = '<svg class="w-6 h-6 sm:w-8 sm:h-8 text-muted-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>';
                           }}
-                          onLoad={() => {
-                            console.log('Logo loaded successfully:');
-                          }}
                         />
                       ) : (
                         <Building className="w-6 h-6 sm:w-8 sm:h-8 text-muted-foreground" />
@@ -1172,6 +1123,7 @@ const Profile = () => {
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
+                  {isLoading ? <SkeletonFormSection fields={8} /> : (<>
                   <div className="space-y-2">
                     <Label htmlFor="companyName">Company Name</Label>
                     <div className="relative">
@@ -1357,6 +1309,7 @@ const Profile = () => {
                     </Label>
                     <p className="text-xs text-muted-foreground">When enabled, employees will select their type during check-in. When disabled, defaults to "General Employee".</p>
                   </div>
+                  </>)}
                 </div>
 
                 {isEditing.company && (
@@ -1434,6 +1387,7 @@ const Profile = () => {
 
               <CardContent className="space-y-6">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
+                  {isLoading ? <SkeletonFormSection fields={5} /> : (<>
                   <div className="space-y-2">
                     <Label htmlFor="adminFirstName">First Name</Label>
                     <div className="relative">
@@ -1510,6 +1464,7 @@ const Profile = () => {
                     />
                     {errors.pin && <p className="text-sm text-red-600">{errors.pin}</p>}
                   </div>
+                  </>)}
                 </div>
 
                 {isEditing.admin && (
@@ -1575,6 +1530,7 @@ const Profile = () => {
 
               <CardContent className="space-y-6">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                  {isLoading ? <SkeletonGridCards count={2} /> : (<>
                   <div className="p-4 border rounded-lg">
                     <div className="flex items-center gap-3 mb-2">
                       <Monitor className="w-5 h-5 text-primary" />
@@ -1600,6 +1556,7 @@ const Profile = () => {
                       Registered employees
                     </p>
                   </div>
+                  </>)}
                 </div>
 
                 {/* <div className="p-6 bg-muted rounded-lg border">

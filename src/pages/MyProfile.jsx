@@ -4,6 +4,7 @@ import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import CenterLoadingOverlay from '../components/ui/CenterLoadingOverlay';
+import { SkeletonFormSection } from '../components/ui/PageSkeleton';
 import { fetchMyEmployeeProfile, updateMyEmployeePin } from '../api';
 
 const MyProfile = () => {
@@ -39,8 +40,12 @@ const MyProfile = () => {
     }
   };
 
-  return <><CenterLoadingOverlay show={loading || saving} /><main className="max-w-3xl mx-auto px-4 pt-8 pb-10">
+  return (
+    <>
+      <CenterLoadingOverlay show={saving} />
+      <main className="max-w-3xl mx-auto px-4 pt-8 pb-10">
     <Card><CardHeader><CardTitle>My Profile</CardTitle></CardHeader><CardContent className="space-y-6">
+      {loading && <div className="grid sm:grid-cols-2 gap-4"><SkeletonFormSection fields={4} /></div>}
       {profile && <div className="grid sm:grid-cols-2 gap-4 text-sm">
         <div><span className="text-muted-foreground">Name</span><p>{profile.first_name} {profile.last_name}</p></div>
         <div><span className="text-muted-foreground">Email</span><p>{profile.email}</p></div>
@@ -55,7 +60,9 @@ const MyProfile = () => {
       </form>}
       {!loading && !profile && status && <p className="text-sm text-destructive">{status}</p>}
     </CardContent></Card>
-  </main></>;
+      </main>
+    </>
+  );
 };
 
 export default MyProfile;

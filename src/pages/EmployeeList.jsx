@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
+import { useCompany } from "../contexts/CompanyContext";
+import { SkeletonTableRows, SkeletonGridCards } from "../components/ui/PageSkeleton";
 import { Button } from "../components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card";
 import { Input } from "../components/ui/input";
@@ -51,6 +53,7 @@ import autoTable from 'jspdf-autotable';
 
 const EmployeeList = () => {
   const { checkAccountDeletion } = useAuth();
+  const { currentCompany } = useCompany();
   // Utility function to capitalize first letter of each word
   const capitalizeFirst = (str) => {
     if (!str) return str;
@@ -129,9 +132,7 @@ const EmployeeList = () => {
     return pageSize;
   };
 
-  // Get values from localStorage
-  const limitEmployees = localStorage.getItem("NoOfEmployees") || "";
-  const maxEmployees = parseInt(limitEmployees);
+  const maxEmployees = currentCompany?.employee_count || 0;
   const adminType = localStorage.getItem("adminType");
   const companyId = localStorage.getItem("companyID");
   const loggedAdminEmail = localStorage.getItem("adminMail") || "";
@@ -915,8 +916,6 @@ const EmployeeList = () => {
     try {
       const adminType = formData.is_admin === 2 ? 'SuperAdmin' : formData.is_admin === 1 ? 'Admin' : 'Employee';
       const result = await bulkUploadEmployees(companyId, adminType, selectedFile);
-      console.log('Employee upload result:', result); // Debug log
-      
       setBulkUploadResults(result);
       
       // Generate detailed success message based on results
@@ -1008,17 +1007,6 @@ const EmployeeList = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Loading Overlay */}
-      {globalLoading && (
-        <div className="fixed inset-0 flex items-center justify-center z-50 bg-black/50 backdrop-blur-sm modal-backdrop">
-          <div className="bg-white rounded-lg p-6 shadow-xl">
-            <div className="flex items-center space-x-3">
-              <Loader2 className="w-6 h-6 animate-spin text-primary" />
-            </div>
-          </div>
-        </div>
-      )}
-
       <div className="pb-8 flex-1 bg-gradient-to-br from-slate-50 to-blue-50">
         {/* Page Header */}
         <div className="border-b">
@@ -1284,7 +1272,7 @@ const EmployeeList = () => {
 
         {/* Employee List */}
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-6">
-          {filteredEmployees.length === 0 ? (
+          {!globalLoading && filteredEmployees.length === 0 ? (
             <Card className="text-center py-8 sm:py-12">
               <CardContent>
                 <Users className="mx-auto h-10 w-10 sm:h-12 sm:w-12 text-muted-foreground mb-4" />
@@ -1341,7 +1329,7 @@ const EmployeeList = () => {
                   </select>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-                {paginatedEmployees.map((employee) => (
+                {globalLoading ? <SkeletonGridCards count={6} /> : paginatedEmployees.map((employee) => (
                   <Card key={employee.emp_id} className="hover:shadow-lg transition-shadow">
                     <CardHeader className="pb-3">
                       <div className="flex items-start justify-between gap-2">
@@ -1463,7 +1451,7 @@ const EmployeeList = () => {
                       </tr>
                     </thead>
                     <tbody>
-                      {paginatedEmployees.map((employee) => (
+                      {globalLoading ? <SkeletonTableRows rows={7} cols={6} /> : paginatedEmployees.map((employee) => (
                         <tr key={employee.emp_id} className="border-b hover:bg-muted/50">
                           <td className="p-2 sm:p-4">
                             <div className="flex items-center gap-2 sm:gap-3">

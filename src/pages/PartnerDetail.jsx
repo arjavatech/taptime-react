@@ -14,7 +14,6 @@ import {
   Radio,
   Clock,
   StickyNote,
-  Loader2,
   Plus,
   Calendar,
   CheckCircle,
@@ -22,6 +21,7 @@ import {
 } from "lucide-react";
 import { getPartnerById, getAssignmentsByPartner } from "../api.js";
 import PartnerFormModal from "./PartnerFormModal";
+import { SkeletonFormSection, SkeletonTableRows } from "../components/ui/PageSkeleton";
 
 const formatDate = (d) => {
   if (!d) return "—";
@@ -82,8 +82,29 @@ const PartnerDetail = () => {
   if (loading) {
     return (
       <div className="min-h-screen bg-background">
-        <div className="flex-grow flex items-center justify-center">
-          <Loader2 className="w-8 h-8 animate-spin text-primary" />
+        <div className="pb-8 flex-grow bg-gradient-to-br from-slate-50 to-blue-50">
+          <div className="border-b bg-white">
+            <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
+              <div className="flex items-center gap-3">
+                <Button variant="ghost" size="sm" onClick={() => navigate("/partners")} className="h-8 w-8 p-0 flex-shrink-0">
+                  <ArrowLeft className="w-4 h-4" />
+                </Button>
+                <div className="h-7 w-48 bg-gray-200 rounded animate-pulse" />
+              </div>
+            </div>
+          </div>
+          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <Card><CardContent className="pt-6 space-y-4"><SkeletonFormSection fields={4} /></CardContent></Card>
+              <Card><CardContent className="pt-6 space-y-4"><SkeletonFormSection fields={3} /></CardContent></Card>
+            </div>
+            <Card>
+              <CardHeader><div className="h-5 w-48 bg-gray-200 rounded animate-pulse" /></CardHeader>
+              <CardContent>
+                <table className="w-full"><tbody><SkeletonTableRows rows={5} cols={3} /></tbody></table>
+              </CardContent>
+            </Card>
+          </div>
         </div>
         <Footer />
       </div>
@@ -300,8 +321,8 @@ const PartnerDetail = () => {
             </CardHeader>
             <CardContent>
               {assignmentsLoading ? (
-                <div className="flex items-center justify-center py-8">
-                  <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+                <div className="overflow-x-auto">
+                  <table className="w-full"><tbody><SkeletonTableRows rows={5} cols={3} /></tbody></table>
                 </div>
               ) : assignments.length === 0 ? (
                 <div className="text-center py-8 text-muted-foreground">

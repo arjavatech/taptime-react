@@ -12,6 +12,7 @@ import CompanySwitcher from '../ui/CompanySwitcher';
 import LogoutModal from '../ui/LogoutModal';
 import tapTimeLogo from '../../assets/images/tap-time-logo.png';
 import { STORAGE_KEYS } from '../../constants/index.js';
+import { useCompany } from '../../contexts/CompanyContext';
 
 const ITEM_BASE = 'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 w-full';
 const ITEM_ACTIVE = `${ITEM_BASE} bg-white/15 text-white`;
@@ -22,6 +23,7 @@ const SUB_ITEM_INACTIVE = `${SUB_ITEM_BASE} text-white/75 hover:bg-white/10 hove
 
 const Sidebar = () => {
   const { signOut } = useAuth();
+  const { currentCompany } = useCompany();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -32,7 +34,7 @@ const Sidebar = () => {
   const userType = localStorage.getItem(STORAGE_KEYS.ADMIN_TYPE) || '';
   const userName = localStorage.getItem(STORAGE_KEYS.USER_NAME) || '';
   const userEmail = localStorage.getItem(STORAGE_KEYS.ADMIN_MAIL) || '';
-  const companyName = localStorage.getItem(STORAGE_KEYS.COMPANY_NAME) || '';
+  const companyName = currentCompany?.company_name || currentCompany?.CName || '';
   const rawPicture = localStorage.getItem('userPicture') || '';
   const userPicture = rawPicture
     ? rawPicture.startsWith('http') ? rawPicture : `https:${rawPicture}`

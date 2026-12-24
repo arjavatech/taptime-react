@@ -9,9 +9,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../co
 import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
 import CenterLoadingOverlay from "../components/ui/CenterLoadingOverlay";
+import { SkeletonTableRows } from "../components/ui/PageSkeleton";
 import { getCurrentSalaryReport, getSalaryReportHistory, getSalaryReportPeriod } from "../api";
 import { GridIcon } from "../components/icons/GridIcon";
 import { HamburgerIcon } from "../components/icons/HamburgerIcon";
+import { useCompany } from "../contexts/CompanyContext";
 
 const formatDate = (value) => new Date(`${value}T00:00:00`).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
 const periodLabel = (period) => `${formatDate(period.start_date)} – ${formatDate(period.end_date)}`;
@@ -19,13 +21,13 @@ const formatTimeValue = (value) => (value === "00:00" || !value) ? "—" : value
 
 export default function SalaryReport() {
   const location = useLocation();
+  const { currentCompany } = useCompany();
   const [current, setCurrent] = useState(null);
   const [history, setHistory] = useState([]);
   const [selected, setSelected] = useState(null);
   const [loading, setLoading] = useState(true);
   const [selecting, setSelecting] = useState(false);
   const [error, setError] = useState("");
-  const [visibleCount, setVisibleCount] = useState(12);
   const [downloadingPeriod, setDownloadingPeriod] = useState(null);
   const [activeTab, setActiveTab] = useState("current");
   const [historyPageSize, setHistoryPageSize] = useState(10);
@@ -53,7 +55,6 @@ export default function SalaryReport() {
   const [viewMode, setViewMode] = useState("list"); // "list" or "grid"
   const [showSortDropdown, setShowSortDropdown] = useState(false);
 
-  const HISTORY_PAGE_SIZE = 12;
   const report = selected || current;
 
   // Refs for pagination scroll-to-top behavior
@@ -162,7 +163,6 @@ export default function SalaryReport() {
       setCurrent(currentResponse.data);
       setSelected(currentResponse.data);
       setHistory(historyResponse.data.periods || []);
-      setVisibleCount(HISTORY_PAGE_SIZE);
     } catch (err) {
       setError(err.message || "Unable to load salary reports");
     } finally {
@@ -240,7 +240,7 @@ export default function SalaryReport() {
   const generatePdf = (reportData) => {
     if (!reportData) return;
     const doc = new jsPDF();
-    const companyName = localStorage.getItem("companyName") || "TapTime";
+    const companyName = currentCompany?.company_name || currentCompany?.CName || "TapTime";
     doc.setFontSize(18);
     doc.text(`${companyName} Salary Report`, 14, 18);
     doc.setFontSize(11);
@@ -285,7 +285,7 @@ export default function SalaryReport() {
     try {
       const response = await getSalaryReportPeriod(companyId, period.start_date, period.end_date);
       const doc = new jsPDF();
-      const companyName = localStorage.getItem("companyName") || "TapTime";
+      const companyName = currentCompany?.company_name || currentCompany?.CName || "TapTime";
       doc.setFontSize(18);
       doc.text(`${companyName} Salary Report`, 14, 18);
       doc.setFontSize(11);
@@ -322,7 +322,7 @@ export default function SalaryReport() {
   const handlePrint = () => {
     if (!report) return;
     const doc = new jsPDF();
-    const companyName = localStorage.getItem("companyName") || "TapTime";
+    const companyName = currentCompany?.company_name || currentCompany?.CName || "TapTime";
     doc.setFontSize(18);
     doc.text(`${companyName} Salary Report`, 14, 18);
     doc.setFontSize(11);
@@ -350,8 +350,6 @@ export default function SalaryReport() {
       printWindow.print();
     });
   };
-
-  const visibleHistory = history.slice(0, visibleCount);
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -383,17 +381,13 @@ export default function SalaryReport() {
           </div>
         </div>
 
-        {loading ? (
-          <div className="py-20 flex justify-center">
-            <Loader2 className="w-7 h-7 animate-spin text-[#01005a]" />
-          </div>
-        ) : error && !report ? (
+        {!loading && error && !report ? (
           <Card>
             <CardContent className="py-8 text-center text-red-600">{error}</CardContent>
           </Card>
         ) : (
           <>
-            {error && <p className="mb-4 text-sm text-red-600">{error}</p>}
+            {!loading && error && <p className="mb-4 text-sm text-red-600">{error}</p>}
 
             {/* Tabs */}
             <div className="mb-6 border-b border-gray-200">
@@ -428,7 +422,17 @@ export default function SalaryReport() {
             </div>
 
             {/* Current Period Tab */}
-            {activeTab === "current" && (
+            {activeTab === "current" && (loading ? (
+              <Card>
+                <CardContent className="pt-6">
+                  <div className="overflow-x-auto">
+                    <table className="w-full">
+                      <tbody><SkeletonTableRows rows={7} cols={4} /></tbody>
+                    </table>
+                  </div>
+                </CardContent>
+              </Card>
+            ) : (
               <>
                 {current && (
                   <Card className="mb-6">
@@ -744,10 +748,20 @@ export default function SalaryReport() {
                   </Card>
                 )}
               </>
-            )}
+            ))}
 
             {/* History Tab */}
-            {activeTab === "history" && (
+            {activeTab === "history" && (loading ? (
+              <Card>
+                <CardContent className="pt-6">
+                  <div className="overflow-x-auto">
+                    <table className="w-full">
+                      <tbody><SkeletonTableRows rows={7} cols={4} /></tbody>
+                    </table>
+                  </div>
+                </CardContent>
+              </Card>
+            ) : (
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
@@ -1087,7 +1101,7 @@ export default function SalaryReport() {
                 </CardContent>
 
               </Card>
-            )}
+            ))}
             {/* Inline History Report View */}
             {historySelectedReport && (
               <Card className="mt-6 overflow-hidden">

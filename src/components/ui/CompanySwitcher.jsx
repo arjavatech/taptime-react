@@ -68,26 +68,10 @@ const CompanySwitcher = ({ onAddCompanyClick, onCompanySwitch, subscriptionStatu
 
       if (selectedCompany) {
         const cid = selectedCompany.cid || selectedCompany.CID;
-        const companyName = selectedCompany.company_name || selectedCompany.CName;
 
         localStorage.setItem(STORAGE_KEYS.COMPANY_ID, cid);
-        localStorage.setItem(STORAGE_KEYS.COMPANY_NAME, companyName);
-        localStorage.setItem(STORAGE_KEYS.REPORT_TYPE, selectedCompany.report_type || '');
         localStorage.setItem(STORAGE_KEYS.ADMIN_MAIL, selectedCompany.email || '');
         localStorage.setItem(STORAGE_KEYS.ADMIN_TYPE, role);
-
-        if (selectedCompany.company_logo) {
-          localStorage.setItem(STORAGE_KEYS.COMPANY_LOGO, selectedCompany.company_logo);
-        } else {
-          localStorage.removeItem(STORAGE_KEYS.COMPANY_LOGO);
-        }
-        if (selectedCompany.device_count !== undefined) {
-          localStorage.setItem(STORAGE_KEYS.NO_OF_DEVICES, selectedCompany.device_count.toString());
-        }
-        if (selectedCompany.employee_count !== undefined) {
-          localStorage.setItem(STORAGE_KEYS.NO_OF_EMPLOYEES, selectedCompany.employee_count.toString());
-        }
-
         localStorage.setItem('lastSelectedCompany', cid);
         setCurrentCompany(selectedCompany);
         setIsOpen(false);
@@ -108,10 +92,8 @@ const CompanySwitcher = ({ onAddCompanyClick, onCompanySwitch, subscriptionStatu
   };
 
   const handleAddCompany = () => {
-    console.log('handleAddCompany called');
     setIsOpen(false);
     setShowAddModal(true);
-    console.log('showAddModal set to true');
   };
 
   const handleAddCompanySuccess = () => {
@@ -123,7 +105,7 @@ const CompanySwitcher = ({ onAddCompanyClick, onCompanySwitch, subscriptionStatu
     setSubscriptionLoading(true);
     try {
       const companyId = localStorage.getItem(STORAGE_KEYS.COMPANY_ID);
-      const employeeCount = parseInt(localStorage.getItem(STORAGE_KEYS.NO_OF_EMPLOYEES) || '1', 10);
+      const employeeCount = currentCompany?.employee_count || 1;
       
       const plansResponse = await getSubscriptionPlans();
       if (!plansResponse.success || !plansResponse.plans || plansResponse.plans.length === 0) {

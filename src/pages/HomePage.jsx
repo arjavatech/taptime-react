@@ -25,7 +25,6 @@ const HomePage = () => {
     // If user just completed OAuth authentication (has session but no backend data)
     // redirect to login page where the proper OAuth callback handler exists
     if (session && user && !localStorage.getItem('companyID')) {
-      console.log('OAuth callback detected on HomePage, redirecting to /login');
       navigate('/login', { replace: true });
     }
   }, [session, user, navigate]);

@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardDescription, CardTitle } from "../co
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
-import CenterLoadingOverlay from "../components/ui/CenterLoadingOverlay";
+import { SkeletonTableRows, SkeletonGridCards } from "../components/ui/PageSkeleton";
 import { HamburgerIcon } from "../components/icons/HamburgerIcon";
 import { GridIcon } from "../components/icons/GridIcon";
 import {
@@ -106,8 +106,6 @@ const MyAssignments = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50">
-      <CenterLoadingOverlay show={loading} />
-
       <div className="pb-8 flex-grow">
         {/* Page Header */}
         <div className="border-b bg-white">
@@ -310,7 +308,7 @@ const MyAssignments = () => {
                       </tr>
                     </thead>
                     <tbody>
-                      {paginated.length === 0 ? (
+                      {loading ? <SkeletonTableRows rows={7} cols={5} /> : paginated.length === 0 ? (
                         <tr>
                           <td colSpan={5} className="py-16 text-center text-muted-foreground">
                             <Users className="mx-auto h-10 w-10 mb-3 opacity-30" />
@@ -375,7 +373,7 @@ const MyAssignments = () => {
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-                      {paginated.map((a) => {
+                      {loading ? <SkeletonGridCards count={6} /> : paginated.map((a) => {
                         const status = getStatus(a);
                         const StatusIcon = status.icon;
                         const activity = getActivityStatus(a);

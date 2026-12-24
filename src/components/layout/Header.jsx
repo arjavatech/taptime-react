@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
+import { useCompany } from "../../contexts/CompanyContext";
 import LogoutModal from "../ui/LogoutModal";
 import Avatar from "../ui/Avatar";
 import CompanySwitcher from "../ui/CompanySwitcher";
@@ -9,6 +10,7 @@ import { googleSignInCheck } from "../../api";
 
 const Header = () => {
   const { user, session, signOut } = useAuth();
+  const { currentCompany } = useCompany();
 
   // Initialize as false to prevent showing authenticated UI before session validation
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -70,7 +72,6 @@ const Header = () => {
         const email = localStorage.getItem("adminMail") || "";
         const userName = localStorage.getItem("userName") || "";
         const userPictureUrl = localStorage.getItem("userPicture");
-        const companyName = localStorage.getItem("companyName") || "";
 
         // Check subscription status after login
         if (email && isUserSetupComplete) {
@@ -110,7 +111,7 @@ const Header = () => {
           name: userName,
           email: email,
           picture: profilePicture,
-          companyName: companyName
+          companyName: ""
         });
       }
     };
@@ -121,8 +122,7 @@ const Header = () => {
   // Listen for company changes
   useEffect(() => {
     const handleCompanyChange = () => {
-      const companyName = localStorage.getItem("companyName") || "";
-      setUserProfile(prev => ({ ...prev, companyName }));
+      // companyName now comes from CompanyContext.currentCompany
     };
 
     window.addEventListener('companyChanged', handleCompanyChange);
@@ -371,7 +371,7 @@ const Header = () => {
 
                           </div>
                           <div className="flex-1 min-w-0 py-3 text-center">
-                            <p className="text-[#02066F] font-medium truncate">{userProfile.companyName}</p>
+                            <p className="text-[#02066F] font-medium truncate">{currentCompany?.company_name || currentCompany?.CName || userProfile.companyName}</p>
 
                             <p className="text-gray-600 text-sm mt-1">{userProfile.name}</p>
                             <p className="text-gray-600 text-sm mt-1">{userProfile.email}</p>

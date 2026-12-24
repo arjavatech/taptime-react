@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import Footer from "../components/layout/Footer";
+import { SkeletonTableRows, SkeletonGridCards } from "../components/ui/PageSkeleton";
 import { Button } from "../components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card";
 import { getCompanyInvoices } from "../api.js";
@@ -149,18 +150,6 @@ const Invoices = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Loading Overlay for Page Load */}
-      {loading && (
-        <div className="fixed inset-0 flex items-center justify-center z-50 bg-black/50 backdrop-blur-sm modal-backdrop">
-          <div className="bg-white rounded-lg p-6 shadow-xl">
-            <div className="flex items-center space-x-3">
-              <Loader2 className="w-6 h-6 animate-spin text-primary" />
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Loading Overlay for PDF Download */}
       {downloadingPDF && (
         <div className="fixed inset-0 flex items-center justify-center z-50 bg-black/50 backdrop-blur-sm">
           <div className="bg-white rounded-lg p-6 shadow-xl">
@@ -247,8 +236,8 @@ const Invoices = () => {
             </Card>
           )}
 
-          {/* Desktop Table View */}
-          {!loading && !error && invoices.length > 0 && (
+          {/* Table/Card Views — skeleton during load, real data when loaded */}
+          {(loading || (!error && invoices.length > 0)) && (
             <>
               <div className="hidden lg:block bg-white rounded-lg shadow-md overflow-hidden">
                 <div className="overflow-x-auto">
@@ -264,7 +253,7 @@ const Invoices = () => {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-200">
-                      {invoices.map((invoice) => (
+                      {loading ? <SkeletonTableRows rows={6} cols={6} /> : invoices.map((invoice) => (
                         <tr key={invoice.invoice_id} className="hover:bg-gray-50 transition-colors">
                           <td className="px-4 xl:px-6 py-4">
                             <div className="flex items-center gap-2">
@@ -319,7 +308,7 @@ const Invoices = () => {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-200">
-                      {invoices.map((invoice) => (
+                      {loading ? <SkeletonTableRows rows={6} cols={4} /> : invoices.map((invoice) => (
                         <tr key={invoice.invoice_id} className="hover:bg-gray-50 transition-colors">
                           <td className="px-3 py-4">
                             <div>
@@ -365,7 +354,7 @@ const Invoices = () => {
 
               {/* Mobile Card View */}
               <div className="md:hidden space-y-3">
-                {invoices.map((invoice) => (
+                {loading ? <SkeletonGridCards count={4} /> : invoices.map((invoice) => (
                   <Card key={invoice.invoice_id} className="overflow-hidden shadow-sm">
                     <CardHeader className="bg-gray-50 pb-3 px-4 py-3">
                       <div className="flex items-start justify-between gap-3">

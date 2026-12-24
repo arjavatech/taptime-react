@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { SkeletonTableRows, SkeletonGridCards } from "../components/ui/PageSkeleton";
 import { Button } from "../components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card";
 import { Input } from "../components/ui/input";
@@ -1138,17 +1139,6 @@ const ReportSetting = ({ accessDenied = false }) => {
         <>
 
 
-      {/* Loading Overlay */}
-      {isLoading && (
-        <div className="fixed inset-0 flex items-center justify-center z-50 bg-black/50 backdrop-blur-sm modal-backdrop">
-          <div className="bg-white rounded-lg p-6 shadow-xl">
-            <div className="flex items-center space-x-3">
-              <Loader2 className="w-6 h-6 animate-spin text-primary" />
-            </div>
-          </div>
-        </div>
-      )}
-
       <div className="pb-8 flex-grow bg-gradient-to-br from-slate-50 to-blue-50">
         {/* Page Header */}
         <div className="border-b">
@@ -1308,7 +1298,19 @@ const ReportSetting = ({ accessDenied = false }) => {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              {getFilteredAndSortedSettings().length === 0 ? (
+              {isLoading ? (
+                viewMode === "grid" ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+                    <SkeletonGridCards count={6} />
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="min-w-full border border-gray-300 rounded-lg">
+                      <tbody><SkeletonTableRows rows={5} cols={3} /></tbody>
+                    </table>
+                  </div>
+                )
+              ) : getFilteredAndSortedSettings().length === 0 ? (
                 <div className="text-center py-8 sm:py-12">
                   <Mail className="mx-auto h-10 w-10 sm:h-12 sm:w-12 text-muted-foreground mb-4" />
                   <h3 className="text-base sm:text-lg font-medium text-foreground mb-2">No email settings found</h3>

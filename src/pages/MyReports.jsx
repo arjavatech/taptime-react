@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card'
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
-import CenterLoadingOverlay from '../components/ui/CenterLoadingOverlay';
+import { SkeletonTableRows, SkeletonGridCards } from '../components/ui/PageSkeleton';
 import { HamburgerIcon } from '../components/icons/HamburgerIcon';
 import { GridIcon } from '../components/icons/GridIcon';
 import { ArrowUp, ArrowDown, ChevronDown, Check, FileText } from 'lucide-react';
@@ -89,8 +89,6 @@ const MyReports = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50">
-      <CenterLoadingOverlay show={loading} />
-
       <div className="pb-8 flex-grow">
         {/* Page Header */}
         <div className="border-b bg-white">
@@ -255,7 +253,7 @@ const MyReports = () => {
                           </tr>
                         </thead>
                         <tbody>
-                          {paginated.map((record, i) => (
+                          {loading ? <SkeletonTableRows rows={7} cols={4} /> : paginated.map((record, i) => (
                             <tr className="border-b hover:bg-muted/30" key={`${record.CheckInTime}-${i}`}>
                               <td className="py-3 px-4 text-sm">{fmtDate(record.date || record.Date) || '—'}</td>
                               <td className="py-3 px-4 text-sm">{fmtTime(record.CheckInTime) || '—'}</td>
@@ -273,7 +271,7 @@ const MyReports = () => {
                   ) : (
                     <div className="p-4 sm:p-6">
                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                        {paginated.map((record, i) => (
+                        {loading ? <SkeletonGridCards count={6} /> : paginated.map((record, i) => (
                           <Card key={`${record.CheckInTime}-${i}`} className="hover:shadow-lg transition-shadow">
                             <CardHeader className="pb-2">
                               <div className="flex items-center gap-2">

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import Footer from "@/components/layout/Footer";
+import { SkeletonTableRows, SkeletonGridCards } from "../components/ui/PageSkeleton";
 import { Button } from "../components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../components/ui/card";
 import { Input } from "../components/ui/input";
@@ -502,14 +503,6 @@ const PartnerList = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      {globalLoading && (
-        <div className="fixed inset-0 flex items-center justify-center z-50 bg-black/50 backdrop-blur-sm">
-          <div className="bg-white rounded-lg p-6 shadow-xl">
-            <Loader2 className="w-6 h-6 animate-spin text-primary" />
-          </div>
-        </div>
-      )}
-
       <div className="pb-8 flex-grow bg-gradient-to-br from-slate-50 to-blue-50">
         {/* Page Header */}
         <div className="border-b bg-white">
@@ -682,11 +675,7 @@ const PartnerList = () => {
                 </div>
               </div>
 
-              {globalLoading ? (
-                <div className="flex items-center justify-center py-16">
-                  <Loader2 className="w-6 h-6 animate-spin text-primary" />
-                </div>
-              ) : filteredPartners.length === 0 ? (
+              {!globalLoading && filteredPartners.length === 0 ? (
                 <Card className="text-center py-12">
                   <CardContent>
                     <Building2 className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
@@ -744,7 +733,7 @@ const PartnerList = () => {
                               </tr>
                             </thead>
                             <tbody>
-                              {paginatedPartners.map((partner) => (
+                              {globalLoading ? <SkeletonTableRows rows={7} cols={6} /> : paginatedPartners.map((partner) => (
                                 <tr key={partner.partner_id} className="border-b hover:bg-muted/30">
                                   <td className="py-3 px-4">
                                     <div className="flex items-center gap-2">
@@ -830,7 +819,7 @@ const PartnerList = () => {
                           {/* Grid View */}
                           <div className="p-4 sm:p-6">
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-                              {paginatedPartners.map((partner) => (
+                              {globalLoading ? <SkeletonGridCards count={6} /> : paginatedPartners.map((partner) => (
                                 <Card key={partner.partner_id} className="hover:shadow-lg transition-shadow">
                                   <CardHeader className="pb-3">
                                     <div className="flex items-start justify-between gap-2">

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { Skeleton } from "../components/ui/skeleton";
 import Footer from "../components/layout/Footer";
 import IntegrationConfirmationModal from "../components/ui/IntegrationConfirmationModal";
 import {
@@ -132,7 +133,7 @@ export default function IntegrationConnections() {
           <div><h2 className="text-lg font-semibold text-[#08076b]">Choose an integration provider</h2><p className="mt-1 text-sm text-slate-600">Select the partner application whose schools you want to connect.</p></div>
           <span className="text-sm text-slate-500">{availableProviders.length} provider{availableProviders.length === 1 ? "" : "s"} available</span>
         </div>
-        {loading ? <div className="py-8 text-slate-600">Loading providers…</div> : availableProviders.length === 0 ? <div className="py-8 text-slate-600">No active integration providers are available yet.</div> : <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {loading ? <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{[0,1,2].map(i => <Skeleton key={i} className="h-28 rounded-xl" />)}</div> : availableProviders.length === 0 ? <div className="py-8 text-slate-600">No active integration providers are available yet.</div> : <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {availableProviders.map((provider) => {
             const isSelected = provider.integration_id === selectedProviderId;
             const connectionCount = connections.filter((connection) => connection.integration_id === provider.integration_id).length;
@@ -153,7 +154,7 @@ export default function IntegrationConnections() {
           <p className="text-xs text-slate-500 md:col-span-2">Use the immutable school ID from {selectedProvider.name}. The identifier is used only to make the secure connection and remains scoped to this TapTime company.</p>
         </form>
 
-        <div className="mt-7"><h3 className="text-base font-semibold text-slate-900">Connected schools</h3>{loading ? <div className="py-8 text-slate-600">Loading school connections…</div> : selectedConnections.length === 0 ? <div className="py-8 text-slate-600">No {selectedProvider.name} schools have been connected to this TapTime company.</div> :
+        <div className="mt-7"><h3 className="text-base font-semibold text-slate-900">Connected schools</h3>{loading ? <div className="mt-4 space-y-2">{[0,1,2].map(i => <Skeleton key={i} className="h-10 w-full rounded" />)}</div> : selectedConnections.length === 0 ? <div className="py-8 text-slate-600">No {selectedProvider.name} schools have been connected to this TapTime company.</div> :
           <div className="mt-4 overflow-x-auto"><table className="w-full text-left text-sm"><thead className="bg-[#08076b] text-white"><tr><th className="p-3">School ID</th><th className="p-3">Status</th><th className="p-3">Last authenticated</th><th className="p-3">Actions</th></tr></thead><tbody>{selectedConnections.map((item) => <tr key={`${item.integration_id}-${item.external_tenant_id}`} className="border-b"><td className="p-3 font-mono text-xs text-slate-700">{item.external_tenant_id}</td><td className="p-3"><Status value={item.mapping_status} /></td><td className="p-3">{item.last_authenticated_at ? new Date(item.last_authenticated_at).toLocaleString() : "Never"}</td><td className="p-3"><button disabled={saving} onClick={() => changeMappingStatus(item)} className="text-[#08076b] underline disabled:opacity-50">{item.mapping_status === "active" ? "Disable connection" : "Enable connection"}</button></td></tr>)}</tbody></table></div>}
         </div>
       </section>

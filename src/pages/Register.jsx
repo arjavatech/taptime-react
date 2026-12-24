@@ -423,7 +423,6 @@ const Register = () => {
 
       // NEW WEBHOOK-BASED REGISTRATION FLOW
       // Step 1: Save pending registration to database (before payment)
-      console.log('Step 1: Creating pending registration...');
       const pendingRegResponse = await createPendingRegistration(submitData, logoFile);
 
       if (!pendingRegResponse.success) {
@@ -433,10 +432,8 @@ const Register = () => {
       }
 
       const registrationId = pendingRegResponse.data.registration_id;
-      console.log('✅ Pending registration created:', registrationId);
 
       // Step 2: Get subscription plans to get the price ID
-      console.log('Step 2: Loading subscription plans...');
       const plansResponse = await getSubscriptionPlans();
 
       if (!plansResponse.success || !plansResponse.plans || plansResponse.plans.length === 0) {
@@ -449,7 +446,6 @@ const Register = () => {
 
       // Step 3: Create Stripe Checkout session with registration_id
       // Webhook will use registration_id to create account automatically
-      console.log('Step 3: Creating checkout session...');
       const quantity = parseInt(formData.noOfEmployees, 10);
       const successUrl = `${window.location.origin}/register/success`;  // No session_id needed!
       const cancelUrl = `${window.location.origin}/register?retry=true`;
@@ -466,7 +462,6 @@ const Register = () => {
       if (checkoutResponse.success) {
         // Step 4: Redirect to Stripe Checkout
         // After payment completes, webhook will automatically create account
-        console.log('✅ Redirecting to Stripe checkout...');
         // Button stays in loading state during redirect — sufficient UX feedback
         window.location.href = checkoutResponse.data.checkout_url;
       } else {

@@ -164,16 +164,7 @@ export const loginCheck = async (username, password) => {
     
 
     localStorage.setItem(STORAGE_KEYS.COMPANY_ID, companyID);
-    localStorage.setItem(STORAGE_KEYS.COMPANY_NAME, data.company_name);
-    localStorage.setItem(STORAGE_KEYS.COMPANY_LOGO, data.company_logo);
-    localStorage.setItem('companyLogo', data.company_logo);
-    localStorage.setItem(STORAGE_KEYS.COMPANY_ADDRESS1, data.company_address_line1);
-    localStorage.setItem(STORAGE_KEYS.REPORT_TYPE, data.report_type);
     localStorage.setItem(STORAGE_KEYS.ADMIN_TYPE, data.admin_type);
-    localStorage.setItem('passwordDecryptedValue', decryptPassword);
-    localStorage.setItem("primaryColor", data.primary_color || "");
-    localStorage.setItem("secondaryColor", data.secondary_color || "");
-    localStorage.setItem("isEmployeeTypeSelectionEnabled", data.is_employee_type_selection_enabled != null ? String(data.is_employee_type_selection_enabled) : "");
 
     return data.UserName === username && decryptPassword === password;
   } catch (error) {
@@ -245,44 +236,12 @@ export const googleSignInCheck = async (email) => {
     }
     const adminTypeMap = { admin: 'Admin', superadmin: 'SuperAdmin', owner: 'Owner', 'regular employee': 'Employee' };
     const properCaseAdminType = adminTypeMap[adminTypeValue] || adminTypeValue;
-    localStorage.setItem("companyLogo", data.company_logo);
-   
-
     const storeData = {
       [STORAGE_KEYS.COMPANY_ID]: companyID,
-      [STORAGE_KEYS.COMPANY_NAME]: data.company_name,
-      [STORAGE_KEYS.COMPANY_LOGO]: data.company_logo,
-      [STORAGE_KEYS.REPORT_TYPE]: data.report_type,
-      [STORAGE_KEYS.ADMIN_MAIL]: data.email,
       [STORAGE_KEYS.ADMIN_TYPE]: properCaseAdminType,
-      authId: data.auth_id,
-      employeeId: data.emp_id,
-      firstName: data.first_name,
-      lastName: data.last_name,
+      [STORAGE_KEYS.ADMIN_MAIL]: data.email,
       [STORAGE_KEYS.USER_NAME]: `${data.first_name || ''} ${data.last_name || ''}`.trim(),
-      phone: data.phone_number,
-      phoneNumber: data.phone_number,
-      isVerified: data.is_verified,
-      createdDate: data.created_date,
-      [STORAGE_KEYS.NO_OF_DEVICES]: data.device_count,
-      [STORAGE_KEYS.NO_OF_EMPLOYEES]: data.employee_count,
-      [STORAGE_KEYS.COMPANY_ADDRESS1]: data.company_address_line1,
-      [STORAGE_KEYS.COMPANY_ADDRESS2]: data.company_address_line2,
-      [STORAGE_KEYS.COMPANY_CITY]: data.company_city,
-      [STORAGE_KEYS.COMPANY_STATE]: data.company_state,
-      [STORAGE_KEYS.COMPANY_ZIP]: data.company_zip_code,
-      [STORAGE_KEYS.CUSTOMER_ZIP_CODE]: data.customer_zip_code,
-      [STORAGE_KEYS.CUSTOMER_ADDRESS1]: data.customer_address_line1,
-      [STORAGE_KEYS.CUSTOMER_ADDRESS2]: data.customer_address_line2,
-      [STORAGE_KEYS.CUSTOMER_CITY]: data.customer_city,
-      [STORAGE_KEYS.CUSTOMER_STATE]: data.customer_state,
-      [STORAGE_KEYS.COMPANY_ZIP_CODE]: data.company_zip_code,
-      employmentType: data.employment_type,
-      last_modified_by: data.last_modified_by,
-      primaryColor: data.primary_color || "",
-      secondaryColor: data.secondary_color || "",
-      isEmployeeTypeSelectionEnabled: data.is_employee_type_selection_enabled != null ? String(data.is_employee_type_selection_enabled) : "",
-
+      employeeId: data.emp_id,
    };
 
     Object.entries(storeData).forEach(([key, value]) => {
@@ -338,7 +297,7 @@ export const fetchEmployeeData = async () => {
   const company_id = localStorage.getItem(STORAGE_KEYS.COMPANY_ID);
   try {
     const data = await api.get(`${API_BASE}/employee/by-company/${company_id}`);
-    localStorage.setItem(STORAGE_KEYS.ALL_ADMIN_DETAILS, JSON.stringify(data));
+    // allAdminDetails removed — EmployeeList fetches fresh from API
     return data;
   } catch (error) {
     console.error('Fetch error:', error);
@@ -999,18 +958,6 @@ export const storeOwnerData = (ownerData) => {
     // Store user-level data (not company-specific)
     if (ownerData.companies && ownerData.companies.length > 0) {
       const firstCompany = ownerData.companies[0];
-      localStorage.setItem('auth_id', firstCompany.auth_id);
-      localStorage.setItem('first_name', firstCompany.first_name);
-      localStorage.setItem('last_name', firstCompany.last_name);
-      localStorage.setItem('firstName', firstCompany.first_name);
-      localStorage.setItem('lastName', firstCompany.last_name);
-      localStorage.setItem('phone_number', firstCompany.phone_number);
-      localStorage.setItem('phone', firstCompany.phone_number);
-      localStorage.setItem('phoneNumber', firstCompany.phone_number);
-      localStorage.setItem('is_verified', String(firstCompany.is_verified));
-      localStorage.setItem('employment_type', firstCompany.employment_type);
-      localStorage.setItem('employmentType', firstCompany.employment_type);
-      localStorage.setItem('companyLogo', firstCompany.company_logo || '');
       localStorage.setItem(STORAGE_KEYS.USER_NAME, `${firstCompany.first_name || ''} ${firstCompany.last_name || ''}`.trim());
       
       // Set active company (will be the one selected by handleOwnerCompanySelection)
@@ -1027,27 +974,8 @@ export const storeOwnerData = (ownerData) => {
 export const setActiveCompany = (company) => {
   try {
     localStorage.setItem(STORAGE_KEYS.COMPANY_ID, company.cid);
-    localStorage.setItem(STORAGE_KEYS.COMPANY_NAME, company.company_name);
-    localStorage.setItem(STORAGE_KEYS.REPORT_TYPE, company.report_type);
-    localStorage.setItem(STORAGE_KEYS.ADMIN_MAIL, company.email);
-    localStorage.setItem(STORAGE_KEYS.NO_OF_DEVICES, String(company.device_count));
-    localStorage.setItem(STORAGE_KEYS.NO_OF_EMPLOYEES, String(company.employee_count));
-    localStorage.setItem(STORAGE_KEYS.COMPANY_ADDRESS1, company.company_address_line1 || '');
-    localStorage.setItem(STORAGE_KEYS.COMPANY_ADDRESS2, company.company_address_line2 || '');
-    localStorage.setItem(STORAGE_KEYS.COMPANY_CITY, company.company_city || '');
-    localStorage.setItem(STORAGE_KEYS.COMPANY_STATE, company.company_state || '');
-    localStorage.setItem(STORAGE_KEYS.COMPANY_ZIP, company.company_zip_code || '');
-    localStorage.setItem('companyZipCode', company.company_zip_code || '');
-    localStorage.setItem('companyZip', company.company_zip_code || '');
-    localStorage.setItem(STORAGE_KEYS.CUSTOMER_ADDRESS1, company.customer_address_line1 || '');
-    localStorage.setItem(STORAGE_KEYS.CUSTOMER_ADDRESS2, company.customer_address_line2 || '');
-    localStorage.setItem(STORAGE_KEYS.CUSTOMER_CITY, company.customer_city || '');
-    localStorage.setItem(STORAGE_KEYS.CUSTOMER_STATE, company.customer_state || '');
-    localStorage.setItem(STORAGE_KEYS.CUSTOMER_ZIP_CODE, company.customer_zip_code || '');
+    localStorage.setItem(STORAGE_KEYS.ADMIN_MAIL, company.email || '');
     localStorage.setItem('lastSelectedCompany', company.cid);
-    localStorage.setItem('primaryColor', company.primary_color || '');
-    localStorage.setItem('secondaryColor', company.secondary_color || '');
-    localStorage.setItem('isEmployeeTypeSelectionEnabled', company.is_employee_type_selection_enabled != null ? String(company.is_employee_type_selection_enabled) : '');
   } catch (error) {
     console.error('Error setting active company:', error);
   }
@@ -1156,7 +1084,12 @@ export const logout = () => {
   clearApiCache();
   
   Object.values(STORAGE_KEYS).forEach(key => localStorage.removeItem(key));
-  const legacyKeys = ['customId', 'customerID', 'firstName', 'lastName', 'address', 'phone', 'email', 'passwordDecryptedValue'];
+  const legacyKeys = [
+    'customId', 'customerID', 'firstName', 'lastName', 'address', 'phone', 'email', 'passwordDecryptedValue',
+    'companyLogo', 'primaryColor', 'secondaryColor', 'isEmployeeTypeSelectionEnabled',
+    'authId', 'isVerified', 'createdDate', 'phone', 'phoneNumber', 'last_modified_by', 'employeeId',
+    'companyAddress1', 'companyAddress2', 'companyCity', 'companyState'
+  ];
   legacyKeys.forEach(key => localStorage.removeItem(key));
   // Clear owner-specific data
   const ownerKeys = ['companies', 'auth_id', 'first_name', 'last_name', 'phone_number', 'is_verified', 'employment_type', 'lastSelectedCompany', 'companyZipCode', 'companyZip', 'employmentType'];

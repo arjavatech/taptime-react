@@ -40,18 +40,14 @@ const SetPassword = () => {
     const queryParams = new URLSearchParams(window.location.search);
     const code = queryParams.get('code');
 
-    console.log('SetPassword - URL params:', { hasCode: !!code, hasAccessToken: !!accessToken, hasRefreshToken: !!refreshToken });
-
     if (accessToken) {
       // Hash-based (implicit) flow — Supabase Dashboard "Send Recovery" uses this format
-      console.log('SetPassword - Using hash-based (implicit) flow');
       supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken || '' })
         .then(({ error: sessionError }) => {
           if (sessionError) {
             console.error('SetPassword - Session error:', sessionError);
             setError('This setup link has expired or is no longer valid. Please contact your administrator.');
           } else {
-            console.log('SetPassword - Session set successfully');
             settled = true;
             setSessionReady(true);
           }
@@ -91,17 +87,13 @@ const SetPassword = () => {
       return;
     }
 
-    console.log('SetPassword - Using PKCE code flow, waiting for session...');
-
     // PKCE code flow — resetPasswordForEmail() with flowType: 'pkce' produces ?code=...
     // detectSessionInUrl: true should auto-exchange the code, but we'll also handle it explicitly
     let codeExchanged = false;
 
     const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
-      console.log('SetPassword - Auth state change:', { event, hasSession: !!session });
       if (settled) return;
       if (event === 'SIGNED_IN' || event === 'PASSWORD_RECOVERY' || (event === 'INITIAL_SESSION' && session)) {
-        console.log('SetPassword - Session ready via event:', event);
         settled = true;
         setSessionReady(true);
       }
@@ -109,23 +101,18 @@ const SetPassword = () => {
 
     // Immediately check if session already exists (code may have been exchanged before listener registered)
     supabase.auth.getSession().then(({ data, error }) => {
-      console.log('SetPassword - getSession result:', { hasSession: !!data?.session, error: error?.message });
       if (!settled && data?.session) {
-        console.log('SetPassword - Session found on initial check');
         settled = true;
         setSessionReady(true);
       } else if (!settled && !codeExchanged && code) {
         // Explicit code exchange as fallback
-        console.log('SetPassword - Attempting explicit code exchange');
         codeExchanged = true;
         supabase.auth.exchangeCodeForSession(code)
           .then(({ data: sessionData, error: exchangeError }) => {
-            console.log('SetPassword - Code exchange result:', { hasSession: !!sessionData?.session, error: exchangeError?.message });
             if (exchangeError) {
               console.error('SetPassword - Code exchange failed:', exchangeError);
               setError('This setup link has expired or is no longer valid. Please contact your administrator.');
             } else if (sessionData?.session) {
-              console.log('SetPassword - Session established via code exchange');
               settled = true;
               setSessionReady(true);
             }

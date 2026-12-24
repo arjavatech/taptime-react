@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
+import { useCompany } from "../contexts/CompanyContext";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 
 import Footer from "../components/layout/Footer";
+import { SkeletonTableRows, SkeletonGridCards } from "../components/ui/PageSkeleton";
 import { Button } from "../components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card";
 import { Input } from "../components/ui/input";
@@ -40,6 +42,8 @@ import { bulkUploadReportData } from "../api.js";
 import AttendanceDetailsModal from "../components/ui/AttendanceDetailsModal";
 
 const Reports = () => {
+  const { currentCompany } = useCompany();
+
   // Utility function to capitalize first letter of each word
   const capitalizeFirst = (str) => {
     if (!str) return str;
@@ -564,7 +568,6 @@ const Reports = () => {
     try {
       const data = await fetchDailyReport(companyId, dateValue);
       const records = Array.isArray(data) ? data : [];
-      console.log('Day-wise report raw data:', records.length, 'records');
       let processedData = records.map(item => ({
         ...item,
         formattedCheckIn: item.CheckInTime ? convertToAmPm(item.CheckInTime) : "--",
@@ -581,8 +584,6 @@ const Reports = () => {
           processedData = filteredByDevice;
         }
       }
-
-      console.log('Day-wise report processed:', processedData.length, 'records');
 
       setReportData(processedData);
       setFilteredData([...processedData]);
@@ -652,7 +653,6 @@ const Reports = () => {
       const data = await fetchDateRangeReport(companyId, startDate, endDate);
 
       let filteredData = Array.isArray(data) ? data : [];
-      console.log('Date Range Report raw data:', filteredData.length, 'records');
 
       // Apply device filter if selected (with smart fallback like day-wise report)
       if (selectedDevice && selectedDevice.DeviceID && devices.length > 1) {
@@ -660,9 +660,6 @@ const Reports = () => {
         // Only apply filter if it returns results, otherwise show all data
         if (filteredByDevice.length > 0) {
           filteredData = filteredByDevice;
-          console.log('Filtered by device:', filteredData.length, 'records');
-        } else {
-          console.log('Device filter would remove all data, showing all records');
         }
       }
 
@@ -676,7 +673,6 @@ const Reports = () => {
         hoursWorked: empData.totalHoursWorked || "0:00" // For backward compatibility
       }));
 
-      console.log('Date Range Report processed data:', employeeData.length, 'employees');
       setEmployees(employeeData);
       setReportData(employeeData);
       setFilteredData(employeeData);
@@ -795,7 +791,6 @@ const Reports = () => {
     try {
       const data = await fetchDateRangeReport(companyId, dateRange.start, dateRange.end);
       let filteredData = Array.isArray(data) ? data : [];
-      console.log('Salaried Report raw data:', filteredData.length, 'records');
 
       // Apply device filter if selected (with smart fallback like day-wise report)
       if (selectedDevice && selectedDevice.DeviceID && devices.length > 1) {
@@ -803,9 +798,6 @@ const Reports = () => {
         // Only apply filter if it returns results, otherwise show all data
         if (filteredByDevice.length > 0) {
           filteredData = filteredByDevice;
-          console.log('Filtered by device:', filteredData.length, 'records');
-        } else {
-          console.log('Device filter would remove all data, showing all records');
         }
       }
 
@@ -819,7 +811,6 @@ const Reports = () => {
         hoursWorked: empData.totalHoursWorked || "0:00"
       }));
 
-      console.log('Salaried Report processed data:', employeeData.length, 'employees');
       setSalariedReportData(employeeData);
       setReportData(employeeData);
       setFilteredData(employeeData);
@@ -847,8 +838,6 @@ const Reports = () => {
           ? pendingCheckoutData
           : reportData)
     ];
-    console.log('filterData called - activeTab:', activeTab, 'source data length:', filtered.length);
-
     // Apply search filter
     if (searchQuery) {
       const query = searchQuery.toLowerCase();
@@ -891,7 +880,6 @@ const Reports = () => {
       });
     }
 
-    console.log('filterData result:', filtered.length, 'records');
     setFilteredData(filtered);
   };
 
@@ -951,7 +939,7 @@ const Reports = () => {
 
     try {
       const doc = new jsPDF();
-      const companyName = localStorage.getItem("companyName") || "Company";
+      const companyName = currentCompany?.company_name || currentCompany?.CName || "Company";
 
       // Title
       doc.setFontSize(18);
@@ -1278,8 +1266,6 @@ const Reports = () => {
 
     try {
       const result = await bulkUploadReportData(companyId, selectedFile);
-      console.log('Upload result:', result); // Debug log
-
       setBulkUploadResults(result);
 
       if (result.successful && result.successful.length > 0) {
@@ -1526,11 +1512,6 @@ const Reports = () => {
   };
 
   const openAttendanceDetails = async (record) => {
-    console.log("Clicked attendance record:", record);
-    console.log("record_id:", record?.record_id);
-    console.log("check_out_time:", record?.check_out_time);
-    console.log("check_out_snap:", record?.check_out_snap);
-    
     // Fetch fresh data from API to get the latest photo information
     try {
       const checkInDate = new Date(record.CheckInTime);
@@ -1574,17 +1555,6 @@ const Reports = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Loading Overlay */}
-      {loading && (
-        <div className="fixed inset-0 flex items-center justify-center z-50 bg-black/50 backdrop-blur-sm modal-backdrop">
-          <div className="bg-white rounded-lg p-6 shadow-xl">
-            <div className="flex items-center space-x-3">
-              <Loader2 className="w-6 h-6 animate-spin text-primary" />
-            </div>
-          </div>
-        </div>
-      )}
-
       <div className="pb-8 flex-grow bg-gradient-to-br from-slate-50 to-blue-50">
         {/* Page Header */}
         <div className="border-b">
@@ -1952,7 +1922,7 @@ const Reports = () => {
               </CardHeader>
 
               <CardContent>
-                {filteredData.length === 0 ? (
+                {(!loading && filteredData.length === 0) ? (
                   <div className="text-center py-8 sm:py-12">
                     <FileText className="mx-auto h-10 w-10 sm:h-12 sm:w-12 text-muted-foreground mb-4" />
                     <h3 className="text-base sm:text-lg font-medium text-foreground mb-2">No Records Found</h3>
@@ -1964,7 +1934,7 @@ const Reports = () => {
                   <>
                     {viewMode === "grid" ? (
                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-                        {todayPaginatedData.map((record, index) => {
+                        {loading ? <SkeletonGridCards count={6} /> : todayPaginatedData.map((record, index) => {
                         const rowKey = `${record.Pin}-${record.CheckInTime}`;
                         const hasCheckout = record.CheckOutTime;
                         const selectedTime = checkoutTimes[rowKey];
@@ -2127,7 +2097,7 @@ const Reports = () => {
                               </tr>
                             </thead>
                             <tbody>
-                              {todayPaginatedData.map((record, index) => {
+                              {loading ? <SkeletonTableRows rows={7} cols={9} /> : todayPaginatedData.map((record, index) => {
                               const rowKey = `${record.Pin}-${record.CheckInTime}`;
                               const hasCheckout = record.CheckOutTime;
                               const selectedTime = checkoutTimes[rowKey];
@@ -2368,7 +2338,7 @@ const Reports = () => {
               </CardHeader>
 
               <CardContent>
-                {filteredData.length === 0 ? (
+                {(!loading && filteredData.length === 0) ? (
                   <div className="text-center py-12">
                     <FileText className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
                     <h3 className="text-lg font-medium text-foreground mb-2">No data found</h3>
@@ -2379,7 +2349,7 @@ const Reports = () => {
                 ) : (
                   viewMode === "grid" ? (
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-                      {daywisePaginatedData.map((record, index) => (
+                      {loading ? <SkeletonGridCards count={6} /> : daywisePaginatedData.map((record, index) => (
                         <Card key={index} className="hover:shadow-lg transition-shadow flex flex-col h-full">
                           <CardHeader className="pb-3">
                             <div className="flex items-start justify-between gap-2">
@@ -2505,7 +2475,7 @@ const Reports = () => {
                             </tr>
                           </thead>
                           <tbody>
-                            {daywisePaginatedData.map((record, index) => (
+                            {loading ? <SkeletonTableRows rows={7} cols={8} /> : daywisePaginatedData.map((record, index) => (
                               <tr key={index} className="border-b hover:bg-muted/50">
                                 <td className="p-2 sm:p-4 text-xs sm:text-sm align-middle">
                                   <button
@@ -2663,7 +2633,7 @@ const Reports = () => {
                   <>
                     {viewMode === "grid" ? (
                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-                        {(() => {
+                        {loading ? <SkeletonGridCards count={6} /> : (() => {
                           const itemsPerPage = summaryPageSize;
                           const paginationStartIndex = (summaryCurrentPage - 1) * itemsPerPage;
                           const paginationEndIndex = paginationStartIndex + itemsPerPage;
@@ -2704,7 +2674,7 @@ const Reports = () => {
                               </tr>
                             </thead>
                             <tbody>
-                              {(() => {
+                              {loading ? <SkeletonTableRows rows={7} cols={3} /> : (() => {
                                 const itemsPerPage = summaryPageSize;
                                 const paginationStartIndex = (summaryCurrentPage - 1) * itemsPerPage;
                                 const paginationEndIndex = paginationStartIndex + itemsPerPage;
