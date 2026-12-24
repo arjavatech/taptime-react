@@ -957,25 +957,21 @@ export const handleOwnerCompanySelection = async (ownerData) => {
            subscription_message.includes('Your subscription has expired. Please renew to continue.'))) {
         
         console.log(`Company ${selectedCompany.company_name} subscription expired, searching for valid company...`);
-        
-        // Find a company with valid subscription
-        for (const company of ownerData.companies) {
-          if (company.cid === selectedCompany.cid) continue; // Skip current company
-          
-          const companySubscription = await getSubscriptionStatus(company.cid);
-          if (companySubscription.success && 
-              companySubscription.data && 
-              companySubscription.data.is_subscription_valid !== false) {
-            
-            console.log(`Switching to company ${company.company_name} with valid subscription`);
-            selectedCompany = company;
-            localStorage.setItem('lastSelectedCompany', company.cid);
-            break;
-          }
-        }
-        
-        // If no valid company found, return null
-        if (selectedCompany.cid === (ownerData.companies.find(c => c.cid === lastSelected) || ownerData.companies[0]).cid) {
+
+        // Check all other companies in parallel instead of one-by-one
+        const otherCompanies = ownerData.companies.filter(c => c.cid !== selectedCompany.cid);
+        const otherSubResults = await Promise.all(
+          otherCompanies.map(c => getSubscriptionStatus(c.cid).catch(() => ({ success: false })))
+        );
+        const validIndex = otherSubResults.findIndex(
+          r => r?.success && r?.data && r.data.is_subscription_valid !== false
+        );
+
+        if (validIndex >= 0) {
+          selectedCompany = otherCompanies[validIndex];
+          console.log(`Switching to company ${selectedCompany.company_name} with valid subscription`);
+          localStorage.setItem('lastSelectedCompany', selectedCompany.cid);
+        } else {
           console.log('No companies with valid subscriptions found');
           return null;
         }

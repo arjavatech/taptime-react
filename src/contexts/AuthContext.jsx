@@ -336,15 +336,13 @@ export const AuthProvider = ({ children }) => {
         }
       }
 
-      // Step 1: Validate email with backend and get companyID
-      // This validates the email exists in the backend employee database
-      // and fetches company, timezone, and customer data
-      // CRITICAL: Pass the authMethod to ensure proper validation
-      // Note: This single call will also detect if account is deleted
-      const result = await googleSignInCheck(email);
+      // Round 1: googleSignInCheck and fetchMyAccess are independent — run in parallel
+      const [result, accessData] = await Promise.all([
+        googleSignInCheck(email),
+        fetchMyAccess().catch(() => null),
+      ]);
 
       if (!result.success) {
-        // Check if the error indicates account deletion
         if (result.deleted) {
           const adminType = localStorage.getItem('adminType') || localStorage.getItem('ADMIN_TYPE') || 'Account';
           setDeletedAccountType(adminType);
@@ -360,44 +358,38 @@ export const AuthProvider = ({ children }) => {
 
       const companyID = result.companyID;
 
-      // Step 2: Store user information in localStorage
-      if (userName) {
-        localStorage.setItem('userName', userName);
-      }
+      if (userName) localStorage.setItem('userName', userName);
       if (userPicture) {
-        console.log('Storing userPicture:', userPicture);
         localStorage.setItem('userPicture', userPicture);
       } else {
-        // Remove any existing userPicture to ensure fallback is used
         localStorage.removeItem('userPicture');
+      }
+
+      // Store access data from Round 1
+      if (accessData?.data) {
+        localStorage.setItem(STORAGE_KEYS.USER_ACCESS_ROLES, JSON.stringify(accessData.data));
+        if (accessData.data.owned_companies?.length) {
+          localStorage.setItem(STORAGE_KEYS.USER_COMPANIES, JSON.stringify(accessData.data.owned_companies));
+        }
       }
 
       const isEmployee = result.userType === 'Employee';
 
-      // Regular employees deliberately do not call device or company-switching
-      // endpoints, because those are administrator-only APIs.
+      // Round 2: getTimeZone and loadUserCompanies are independent — fire in parallel
+      // without awaiting so the user navigates to the dashboard immediately.
+      // Company context and timezone update reactively once these settle.
       if (!isEmployee) {
-        await getTimeZone(companyID);
-      }
-
-      try {
-        const accessData = await fetchMyAccess();
-        if (accessData?.data) {
-          localStorage.setItem(STORAGE_KEYS.USER_ACCESS_ROLES, JSON.stringify(accessData.data));
-          if (accessData.data.owned_companies?.length) {
-            localStorage.setItem(STORAGE_KEYS.USER_COMPANIES, JSON.stringify(accessData.data.owned_companies));
-          }
-        }
-      } catch (_) {}
-
-      const companiesResult = isEmployee ? null : await loadUserCompanies(email);
-      
-      // Check if companies loading failed due to account deletion
-      if (companiesResult && companiesResult.success === false && companiesResult.deleted) {
-        return {
-          success: false,
-          error: 'Account has been deleted'
-        };
+        Promise.allSettled([
+          getTimeZone(companyID),
+          loadUserCompanies(email).then(companiesResult => {
+            if (companiesResult?.success === false && companiesResult?.deleted) {
+              const adminType = localStorage.getItem('adminType') || localStorage.getItem('ADMIN_TYPE') || 'Account';
+              setDeletedAccountType(adminType);
+              setShowAccountDeletionModal(true);
+              setAccountDeleted(true);
+            }
+          }),
+        ]);
       }
 
       return { success: true, companyID, userType: result.userType };
