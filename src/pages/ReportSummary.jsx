@@ -1310,13 +1310,22 @@ const Reports = () => {
       loadEmployeeList();
       setCurrentDate(getTodayDate());
 
-      // Load employment types from localStorage
+      // Load employment types from localStorage (may be populated already)
       const storedEmploymentTypes = localStorage.getItem("employmentType");
       if (storedEmploymentTypes) {
         setEmploymentTypes(storedEmploymentTypes.split(",").map(t => t.trim()).filter(t => t));
       }
     }
   }, [companyId, loadDevices, loadEmployeeList]);
+
+  // Reactively sync employment types from CompanyContext — covers the case where
+  // CompanyContext finishes its fetchCompanyById call after this component mounts
+  useEffect(() => {
+    const empType = currentCompany?.employment_type;
+    if (empType) {
+      setEmploymentTypes(empType.split(",").map(t => t.trim()).filter(t => t));
+    }
+  }, [currentCompany?.employment_type]);
 
   useEffect(() => {
     // Clear selected dates when switching tabs

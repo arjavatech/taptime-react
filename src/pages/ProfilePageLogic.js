@@ -41,98 +41,38 @@ export const initializeUserSession = async () => {
 };
 
 // Load user profile data from localStorage (matching Profile.jsx structure)
+// Loads personal/admin info from adminDetails (employee record) or localStorage.
+// Company data is now fetched from GET /company/{cid} in Profile.jsx — not here.
 export const loadProfileData = (adminDetails) => {
   let formData = {
-    // Company info
-    companyName: localStorage.getItem("companyName") || "",
-    companyStreet: localStorage.getItem("companyStreet") || localStorage.getItem("companyAddress1") || "",
-    companyStreet2: localStorage.getItem("companyStreet2") || localStorage.getItem("companyAddress2") || "",
-    companyCity: localStorage.getItem("companyCity") || "",
-    companyState: localStorage.getItem("companyState") || "",
-    companyZip: localStorage.getItem("companyZip") || localStorage.getItem("companyZipCode") || "",
-    logo: localStorage.getItem("companyLogo") || "",
-
-    // Customer/Admin personal info
     firstName: localStorage.getItem("firstName") || "",
     lastName: localStorage.getItem("lastName") || "",
     email: localStorage.getItem("adminMail") || "",
-    phone: localStorage.getItem("phone") || localStorage.getItem("phoneNumber") || localStorage.getItem("phone_number") || "",
-
-    // Customer address info (separate fields)
-    customerStreet: localStorage.getItem("customerStreet") || localStorage.getItem("customerAddress1") || "",
-    customerStreet2: localStorage.getItem("customerStreet2") || localStorage.getItem("customerAddress2") || "",
-    customerCity: localStorage.getItem("customerCity") || "",
-    customerState: localStorage.getItem("customerState") || "",
-    customerZip: localStorage.getItem("customerZip") || localStorage.getItem("customerZipCode") || "",
-
-    // Admin fields
+    phone: localStorage.getItem("phone") || localStorage.getItem("phone_number") || "",
+    customerStreet: "",
+    customerStreet2: "",
+    customerCity: "",
+    customerState: "",
+    customerZip: "",
     adminPin: "",
-
-    // Company branding
-    primaryColor: localStorage.getItem("primaryColor") || null,
-    secondaryColor: localStorage.getItem("secondaryColor") || null,
-    isEmployeeTypeSelectionEnabled: localStorage.getItem("isEmployeeTypeSelectionEnabled"),
+    decryptedPassword: "",
   };
 
   if (adminDetails) {
-
-    // Personal info from adminDetails - use actual data or fallbacks
     formData.firstName = adminDetails.first_name || adminDetails.FName || formData.firstName;
     formData.lastName = adminDetails.last_name || adminDetails.LName || formData.lastName;
     formData.email = adminDetails.email || formData.email;
     formData.phone = adminDetails.phone_number || formData.phone;
-
-    // Admin specific fields
     formData.adminPin = adminDetails.pin || adminDetails.Pin || "";
+    formData.customerStreet = adminDetails.customer_address_line1 || "";
+    formData.customerStreet2 = adminDetails.customer_address_line2 || "";
+    formData.customerCity = adminDetails.customer_city || "";
+    formData.customerState = adminDetails.customer_state || "";
+    formData.customerZip = adminDetails.customer_zip_code || "";
 
-    // Company data from adminDetails
-    formData.companyName = adminDetails.company_name || formData.companyName;
-    formData.companyStreet = adminDetails.company_address_line1 || formData.companyStreet;
-    formData.companyStreet2 = adminDetails.company_address_line2 || formData.companyStreet2;
-    formData.companyCity = adminDetails.company_city || formData.companyCity;
-    formData.companyState = adminDetails.company_state || formData.companyState;
-    formData.companyZip = adminDetails.company_zip_code || formData.companyZip;
-
-    // Customer address from API data
-    formData.customerStreet = adminDetails.customer_address_line1 || formData.customerStreet;
-    formData.customerStreet2 = adminDetails.customer_address_line2 || formData.customerStreet2;
-    formData.customerCity = adminDetails.customer_city || formData.customerCity;
-    formData.customerState = adminDetails.customer_state || formData.customerState;
-    formData.customerZip = adminDetails.customer_zip_code || formData.customerZip;
-
-    // Company logo
-    if (adminDetails.company_logo) {
-      formData.logo = adminDetails.company_logo;
-    }
-
-    // Batch localStorage updates
-    const updates = {
-      firstName: formData.firstName,
-      lastName: formData.lastName,
-      adminMail: formData.email,
-      phone_number: formData.phone,
-      phone: formData.phone,
-      userName: `${formData.firstName} ${formData.lastName}`.trim(),
-      companyName: formData.companyName,
-      companyStreet: formData.companyStreet,
-      companyStreet2: formData.companyStreet2,
-      companyCity: formData.companyCity,
-      companyState: formData.companyState,
-      companyZip: formData.companyZip,
-      customerStreet: formData.customerStreet,
-      customerStreet2: formData.customerStreet2,
-      customerCity: formData.customerCity,
-      customerState: formData.customerState,
-      customerZip: formData.customerZip
-    };
-    
-    Object.entries(updates).forEach(([key, value]) => {
-      if (value) localStorage.setItem(key, value);
-    });
-    
-    if (formData.logo) {
-      localStorage.setItem("companyLogo", formData.logo);
-    }
+    // Keep userName in sync
+    const fullName = `${formData.firstName} ${formData.lastName}`.trim();
+    if (fullName) localStorage.setItem("userName", fullName);
   }
 
   return formData;

@@ -1,5 +1,5 @@
 import React, { createContext, useState, useContext, useEffect, useCallback } from 'react';
-import { googleSignInCheck } from '../api.js';
+import { googleSignInCheck, fetchCompanyById } from '../api.js';
 import { STORAGE_KEYS } from '../constants';
 import { validateAndSwitchCompany } from '../utils/subscriptionUtils.js';
 
@@ -18,6 +18,7 @@ export const CompanyProvider = ({ children }) => {
   const [userCompanies, setUserCompanies] = useState([]);
   const [loading, setLoading] = useState(false);
   const [loadingPromise, setLoadingPromise] = useState(null);
+  const [subscriptionStatus, setSubscriptionStatus] = useState({ is_subscription_valid: true, subscription_message: '' });
 
   // Handle extension context errors
   useEffect(() => {
@@ -61,38 +62,50 @@ export const CompanyProvider = ({ children }) => {
       try {
         // Check if user is an owner - owners should not use Google login
         const adminType = localStorage.getItem(STORAGE_KEYS.ADMIN_TYPE);
-        if (adminType === 'owner') {
+        if (adminType?.toLowerCase() === 'owner') {
           // For owners, get companies from localStorage instead of Google login
           const storedCompanies = JSON.parse(localStorage.getItem(STORAGE_KEYS.USER_COMPANIES) || '[]');
           setUserCompanies(storedCompanies);
-          
+
           // Validate subscription and auto-switch if needed
           await validateAndSwitchCompany(storedCompanies, switchToCompany);
-          return;
+        } else {
+          const result = await googleSignInCheck(userEmail);
+
+          // Handle error responses from API
+          if (result && result.success === false) {
+            console.error('Failed to load companies:', result.error);
+            setUserCompanies([]);
+            return;
+          }
+
+          // Ensure companies is an array
+          const companies = Array.isArray(result) ? result : [];
+          setUserCompanies(companies);
+
+          // Set current company from localStorage or default to first company
+          const savedCompanyId = localStorage.getItem('lastSelectedCompany') || localStorage.getItem(STORAGE_KEYS.COMPANY_ID);
+          const savedCompany = companies.find(c => c.CID === savedCompanyId);
+
+          if (savedCompany) {
+            setCurrentCompany(savedCompany);
+          } else if (companies.length > 0) {
+            await switchToCompany(companies[0]);
+          }
         }
-        
-        const result = await googleSignInCheck(userEmail);
-        
-        // Handle error responses from API
-        if (result && result.success === false) {
-          console.error('Failed to load companies:', result.error);
-          setUserCompanies([]);
-          return;
-        }
-        
-        // Ensure companies is an array
-        const companies = Array.isArray(result) ? result : [];
-        setUserCompanies(companies);
-        
-        // Set current company from localStorage or default to first company
-        const savedCompanyId = localStorage.getItem('lastSelectedCompany') || localStorage.getItem(STORAGE_KEYS.COMPANY_ID);
-        const savedCompany = companies.find(c => c.CID === savedCompanyId);
-        
-        if (savedCompany) {
-          setCurrentCompany(savedCompany);
-        } else if (companies.length > 0) {
-          // Default to first company if no saved company or saved company not found
-          await switchToCompany(companies[0]);
+
+        // Fetch full company details (device_count, employee_count, employment_type, etc.)
+        // and push into context so all pages get real data without visiting Profile first
+        const activeCompanyId = localStorage.getItem(STORAGE_KEYS.COMPANY_ID);
+        if (activeCompanyId) {
+          const companyDetails = await fetchCompanyById(activeCompanyId).catch(() => null);
+          if (companyDetails) {
+            setCurrentCompany(companyDetails);
+            // Write employment_type to localStorage for components that read it directly
+            if (companyDetails.employment_type) {
+              localStorage.setItem('employmentType', companyDetails.employment_type);
+            }
+          }
         }
       } catch (error) {
         console.error('Error loading user companies:', error);
@@ -195,8 +208,11 @@ export const CompanyProvider = ({ children }) => {
 
   const value = {
     currentCompany,
+    setCurrentCompany,
     userCompanies,
     loading,
+    subscriptionStatus,
+    setSubscriptionStatus,
     loadUserCompanies,
     switchToCompany,
     getCurrentAdminType,

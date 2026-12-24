@@ -5,7 +5,7 @@ import { Button } from "../components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card";
 import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
-import { updateProfile, updateEmployeeWithData } from "../api.js";
+import { updateProfile, updateEmployeeWithData, fetchCompanyById } from "../api.js";
 import { initializeUserSession, loadProfileData, logoutUser } from "./ProfilePageLogic.js";
 import Footer from "@/components/layout/Footer";
 import {
@@ -30,7 +30,7 @@ import { PhoneInput } from 'react-international-phone';
 import 'react-international-phone/style.css';
 
 const Profile = () => {
-  const { currentCompany } = useCompany();
+  const { currentCompany, setCurrentCompany } = useCompany();
 
   // Utility function to capitalize first letter of each word
   const capitalizeFirst = (str) => {
@@ -271,7 +271,10 @@ const Profile = () => {
         return;
       }
 
-      const { companyId, userType, adminDetails } = await initializeUserSession();
+      const [{ companyId, userType, adminDetails }, companyApiResult] = await Promise.all([
+        initializeUserSession(),
+        fetchCompanyById(companyIdCheck).catch(() => null),
+      ]);
 
       setCompanyId(companyId);
       setUserType(userType);
@@ -299,7 +302,6 @@ const Profile = () => {
         decryptedPassword: formData.decryptedPassword,
       });
 
-
       setAdminData({
         firstName: formData.firstName,
         lastName: formData.lastName,
@@ -308,26 +310,26 @@ const Profile = () => {
         pin: formData.adminPin
       });
 
-      // Load employment type from localStorage
-      const storedEmploymentType = localStorage.getItem("employmentType") || "";
-
+      // Company data comes from API (reliable for all user types)
+      const c = companyApiResult;
+      const employmentType = c?.employment_type || '';
       setCompanyData({
-        name: formData.companyName,
-        address: formData.companyStreet,
-        street2: formData.companyStreet2,
-        city: formData.companyCity,
-        state: formData.companyState,
-        companyZip: formData.companyZip,
-        logo: formData.logo,
-        employmentType: storedEmploymentType.split(',').filter(t => t.trim()).join(','),
-        primaryColor: formData.primaryColor || "#01005a",
-        secondaryColor: formData.secondaryColor || "#020680",
-        isEmployeeTypeSelectionEnabled: formData.isEmployeeTypeSelectionEnabled === "false" ? false : formData.isEmployeeTypeSelectionEnabled === "true" ? true : false,
+        name: c?.company_name || '',
+        address: c?.company_address_line1 || '',
+        street2: c?.company_address_line2 || '',
+        city: c?.company_city || '',
+        state: c?.company_state || '',
+        companyZip: c?.company_zip_code || '',
+        logo: c?.company_logo || '',
+        employmentType: employmentType.split(',').filter(t => t.trim()).join(','),
+        primaryColor: c?.primary_color || "#01005a",
+        secondaryColor: c?.secondary_color || "#020680",
+        isEmployeeTypeSelectionEnabled: c?.is_employee_type_selection_enabled ?? false,
       });
+      setEmploymentTypes(employmentType.split(',').filter(t => t.trim()));
 
-      // Initialize employmentTypes array from stored CSV
-      setEmploymentTypes(storedEmploymentType.split(',').filter(t => t.trim()));
-
+      // Push company API data into context so device_count/employee_count are correct app-wide
+      if (c) setCurrentCompany(c);
 
       setIsLoading(false);
     };
@@ -335,31 +337,29 @@ const Profile = () => {
     initializeProfile();
   }, []);
 
-  // Listen for company changes and update profile data
+  // Listen for company changes and reload company form data from API
   useEffect(() => {
     const handleCompanyChange = async () => {
-      const { companyId, userType, adminDetails } = await initializeUserSession();
-      const formData = loadProfileData(adminDetails);
-      
-      // Update company data with new logo
-      const storedEmploymentType = localStorage.getItem("employmentType") || "";
+      const newCompanyId = localStorage.getItem("companyID");
+      if (!newCompanyId) return;
+      const c = await fetchCompanyById(newCompanyId).catch(() => null);
+      if (!c) return;
+      const employmentType = c.employment_type || '';
       setCompanyData({
-        name: formData.companyName,
-        address: formData.companyStreet,
-        street2: formData.companyStreet2,
-        city: formData.companyCity,
-        state: formData.companyState,
-        companyZip: formData.companyZip,
-        logo: formData.logo,
-        employmentType: storedEmploymentType.split(',').filter(t => t.trim()).join(','),
-        primaryColor: formData.primaryColor || "#01005a",
-        secondaryColor: formData.secondaryColor || "#020680",
-        isEmployeeTypeSelectionEnabled: formData.isEmployeeTypeSelectionEnabled === "false" ? false : formData.isEmployeeTypeSelectionEnabled === "true" ? true : false,
+        name: c.company_name || '',
+        address: c.company_address_line1 || '',
+        street2: c.company_address_line2 || '',
+        city: c.company_city || '',
+        state: c.company_state || '',
+        companyZip: c.company_zip_code || '',
+        logo: c.company_logo || '',
+        employmentType: employmentType.split(',').filter(t => t.trim()).join(','),
+        primaryColor: c.primary_color || "#01005a",
+        secondaryColor: c.secondary_color || "#020680",
+        isEmployeeTypeSelectionEnabled: c.is_employee_type_selection_enabled ?? false,
       });
-      
-      setEmploymentTypes(storedEmploymentType.split(',').filter(t => t.trim()));
-      
-      // device/employee counts come from CompanyContext.currentCompany
+      setEmploymentTypes(employmentType.split(',').filter(t => t.trim()));
+      setCurrentCompany(c);
     };
 
     window.addEventListener('companyChanged', handleCompanyChange);

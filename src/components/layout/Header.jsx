@@ -6,11 +6,9 @@ import LogoutModal from "../ui/LogoutModal";
 import Avatar from "../ui/Avatar";
 import CompanySwitcher from "../ui/CompanySwitcher";
 import tapTimeLogo from "../../assets/images/tap-time-logo.png";
-import { googleSignInCheck } from "../../api";
-
 const Header = () => {
   const { user, session, signOut } = useAuth();
-  const { currentCompany } = useCompany();
+  const { currentCompany, subscriptionStatus } = useCompany();
 
   // Initialize as false to prevent showing authenticated UI before session validation
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -33,10 +31,6 @@ const Header = () => {
     email: "",
     picture: "",
     companyName: ""
-  });
-  const [subscriptionStatus, setSubscriptionStatus] = useState({
-    is_subscription_valid: true,
-    subscription_message: ""
   });
 
   useEffect(() => {
@@ -72,22 +66,6 @@ const Header = () => {
         const email = localStorage.getItem("adminMail") || "";
         const userName = localStorage.getItem("userName") || "";
         const userPictureUrl = localStorage.getItem("userPicture");
-
-        // Check subscription status after login
-        if (email && isUserSetupComplete) {
-          try {
-            const response = await googleSignInCheck(email);
-            if (response.success && response.data) {
-              const { is_subscription_valid, subscription_message } = response.data;
-              setSubscriptionStatus({
-                is_subscription_valid: is_subscription_valid !== false,
-                subscription_message: subscription_message || ""
-              });
-            }
-          } catch (error) {
-            console.error('Error checking subscription status:', error);
-          }
-        }
 
         // Determine if this is a Google login by checking if user has a profile picture
         // For email-based login, always use default avatar (no picture)

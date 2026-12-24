@@ -7,7 +7,7 @@ import { switchCompany, addNewCompany, getSubscriptionPlans, createCheckoutSessi
 import { STORAGE_KEYS } from '../../constants';
 import AddCompanyModal from './AddCompanyModal';
 
-const CompanySwitcher = ({ onAddCompanyClick, onCompanySwitch, subscriptionStatus }) => {
+const CompanySwitcher = ({ onAddCompanyClick, onCompanySwitch }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [companies, setCompanies] = useState([]);
   const [employeeRoles, setEmployeeRoles] = useState([]);

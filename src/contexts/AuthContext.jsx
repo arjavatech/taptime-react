@@ -128,8 +128,18 @@ export const AuthProvider = ({ children }) => {
           localStorage.clear();
         }
       }
-      
+
       setLoading(false);
+
+      // On page refresh: session is restored by Supabase but loadUserCompanies is never called.
+      // Trigger it here so currentCompany (employment_type, device_count, etc.) is populated.
+      if (session) {
+        const userEmail = session.user?.email || localStorage.getItem(STORAGE_KEYS.ADMIN_MAIL);
+        const companyId = localStorage.getItem(STORAGE_KEYS.COMPANY_ID);
+        if (userEmail && companyId) {
+          loadUserCompanies(userEmail);
+        }
+      }
     });
 
     // Listen for auth changes
@@ -327,12 +337,10 @@ export const AuthProvider = ({ children }) => {
         if (freshSession?.access_token) {
           accessToken = freshSession.access_token;
           localStorage.setItem("access_token", accessToken);
-          console.log('Fresh access token obtained:', accessToken);
         } else {
           // Generate a temporary token for API calls
           accessToken = `temp_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
           localStorage.setItem("access_token", accessToken);
-          console.log('Temporary access token generated:', accessToken);
         }
       }
 
@@ -423,7 +431,6 @@ export const AuthProvider = ({ children }) => {
 
   // Test function to manually trigger account deletion modal
   const testAccountDeletionModal = useCallback(() => {
-    console.log('Manually triggering account deletion modal');
     const adminType = localStorage.getItem('adminType') || localStorage.getItem('ADMIN_TYPE') || 'Account';
     setDeletedAccountType(adminType);
     setShowAccountDeletionModal(true);

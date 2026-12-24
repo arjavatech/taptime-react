@@ -824,6 +824,8 @@ export const fetchMyAccess = async () => {
   return api.get(`${API_URLS.company}/my-companies`);
 };
 
+export const fetchCompanyById = async (cid) => api.get(`${API_URLS.company}/${cid}`);
+
 export const transferCompanyOwner = async (cid, newOwnerEmail, demoteCurrentOwnerToSuperadmin = true) => {
   return api.request(`${API_URLS.company}/${cid}/transfer-owner`, {
     method: 'POST',
