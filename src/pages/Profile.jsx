@@ -86,7 +86,7 @@ const Profile = () => {
   const [logoFile, setLogoFile] = useState(null);
 
   // Employment type tag input states
-  const [employmentTypes, setEmploymentTypes] = useState([' ']);
+  const [employmentTypes, setEmploymentTypes] = useState([]);
   const [employmentTypeInput, setEmploymentTypeInput] = useState('');
 
   const [errors, setErrors] = useState({

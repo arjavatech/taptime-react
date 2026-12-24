@@ -126,7 +126,7 @@ export const CompanyProvider = ({ children }) => {
 
     // Check subscription status before switching (for owners)
     const adminType = localStorage.getItem(STORAGE_KEYS.ADMIN_TYPE);
-    if (adminType === 'Owner') {
+    if (adminType?.toLowerCase() === 'owner') {
       try {
         const { getSubscriptionStatus } = await import('../api.js');
         const subscriptionStatus = await getSubscriptionStatus(company.cid || company.CID);

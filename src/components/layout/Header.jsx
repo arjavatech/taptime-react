@@ -8,7 +8,7 @@ import CompanySwitcher from "../ui/CompanySwitcher";
 import tapTimeLogo from "../../assets/images/tap-time-logo.png";
 const Header = () => {
   const { user, session, signOut } = useAuth();
-  const { currentCompany, subscriptionStatus } = useCompany();
+  const { currentCompany } = useCompany();
 
   // Initialize as false to prevent showing authenticated UI before session validation
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -368,7 +368,6 @@ const Header = () => {
                               <CompanySwitcher
                                 onAddCompanyClick={() => setShowProfileDropdown(false)}
                                 onCompanySwitch={() => setShowProfileDropdown(false)}
-                                subscriptionStatus={subscriptionStatus}
                               />
                             </div>
                           ) : null;
@@ -477,7 +476,6 @@ const Header = () => {
                       <div className="mb-6">
                         <CompanySwitcher
                           onAddCompanyClick={() => setShowProfileSidebar(false)}
-                          subscriptionStatus={subscriptionStatus}
                         />
                       </div>
                     ) : null;

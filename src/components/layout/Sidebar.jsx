@@ -122,7 +122,6 @@ const Sidebar = () => {
           <CompanySwitcher
             onAddCompanyClick={() => {}}
             onCompanySwitch={() => {}}
-            subscriptionStatus={{ is_subscription_valid: true, subscription_message: '' }}
           />
         </div>
       )}
