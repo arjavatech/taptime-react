@@ -1330,10 +1330,7 @@ const Reports = () => {
   useEffect(() => {
     // Clear selected dates when switching tabs
     if (activeTab === "summary") {
-      setReportData([]);
-      setFilteredData([]);
-      // Don't clear dates or loaded flag - preserve data when switching back to summary tab
-      // User can manually clear by changing dates if needed
+      // Preserve data — loadSummaryReport() clears and refetches when the user changes dates.
     } else if (activeTab === "salaried") {
       // For Salaried Report, clear everything and wait for user to click Load Report
       setReportData([]);

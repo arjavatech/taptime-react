@@ -62,9 +62,9 @@ const MyReports = () => {
 
   const selectTab = (tab) => {
     setActiveTab(tab);
-    setRecords([]);
+    if (tab !== 'range') setRecords([]);      // 'range' has no auto-reload — preserve its data
+    if (tab !== 'range') setHasLoaded(false);
     setStatusMsg('');
-    setHasLoaded(false);
     setPage(1);
     setSearchParams(tab === 'pending' ? { tab: 'pending' } : {});
   };
